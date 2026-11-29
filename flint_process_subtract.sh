@@ -33,8 +33,8 @@ fi
 # Alternative WSCLEAN: /scratch3/projects/spiceracs/containers/wsclean_force_mask.sif
 #WSCLEAN=/scratch3/ros314/containers/wsclean_scales.sif
 WSCLEAN=/scratch3/ros314/containers/wsclean-znver3-wsclean-speedups-2a3fea68.sif
-YANDA=/scratch3/ros314/containers/flint-containers_askapsoft.sif
-for required in "$WSCLEAN" "$YANDA" cli_config_timestep.config; do
+# The strategy mosaics with patchwork, so no yandasoft container is needed
+for required in "$WSCLEAN" cli_config_timestep.config; do
     if [[ ! -r "$required" ]]; then
         echo "Required subtraction input is not readable: $required" >&2
         exit 1
@@ -50,7 +50,6 @@ flint_flow_continuum_pipeline \
 flint_flow_subtract_cube_pipeline \
     "$WORKDIR/$SBIDNUM" \
     "$WSCLEAN" \
-    "$YANDA" \
     --holofile "$HOLO" \
     --cli-config "cli_config_timestep.config"
 

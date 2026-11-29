@@ -49,15 +49,16 @@ run from this checkout, where the configs also live.
    `archive_copies/`, `flint_logs/`, `prefect_*/`) are written here and are
    ignored by git.
 2. Have a conda environment with flint and `vis_download` installed.
-   `flint_main` is the default name. The configs need a flint with eye-patch v2
-   masking: flint main once PR
-   [#471](https://github.com/flint-crew/flint/pull/471) is merged, or its branch
-   until then (see [Testing a flint branch](#testing-a-flint-branch)). An older
-   `flint_main` must be updated first. conda must be initialised by your login
-   setup, as the sbatch scripts run `bash -l`.
+   `flint_main` is the default name. The configs need flint's
+   `patchwork-continuum-subtract` branch, which mosaics the self-calibration
+   rounds and the subtracted cubes with patchwork (see
+   [Mosaicking with patchwork](#mosaicking-with-patchwork)). flint main rejects
+   the strategy until that branch is merged, so use the branch's environment
+   (see [Testing a flint branch](#testing-a-flint-branch)). conda must be
+   initialised by your login setup, as the sbatch scripts run `bash -l`.
 3. Check the paths and account for your setup:
-   - the containers in `cli_config.config`, and `WSCLEAN` and `YANDA` in
-     `flint_process_subtract.sh`
+   - the containers in `cli_config.config`, and `WSCLEAN` in
+     `flint_process_subtract.sh`. No yandasoft container is needed
    - the CASDA `--username` in `flint_download.sh`
    - the account (`-A` / `account:`) in the sbatch headers and `petrichor*.yaml`
 4. List the SBIDs in `sbids.txt`, one per line.
@@ -153,26 +154,49 @@ FLINT_REPOS_DIR=/path/to/flint_repos ./flint_env.sh pack main
 | `relink`  | point `flint_squash.sif` here at the branch's squashfs      |
 | `delete`  | remove the environment and its directory                    |
 
-`install` and `update` pull the latest flint of the branch, so once
-[#471](https://github.com/flint-crew/flint/pull/471) is merged,
-`./flint_env.sh update main` brings `flint_main` up to date. `pack` and
-`relink` leave flint alone.
+`install` and `update` pull the latest flint of the branch. Once
+`patchwork-continuum-subtract` is merged, `./flint_env.sh update main` brings
+`flint_main` up to date. `pack` and `relink` leave flint alone.
+
+## Mosaicking with patchwork
+
+The beam images are co-added with
+[patchwork](https://github.com/flint-crew/patchwork) rather than yandasoft's
+`linmos`. The strategy chooses this per operation, with a `patchwork` entry
+under each round of `selfcal` and under `subtractcube`:
+
+- A self-calibration round that does not name it is not mosaicked, as
+  `cli_config.config` gives no yandasoft container to run `linmos` in.
+- The mosaics and cubes keep the names `linmos` gives them, so the later steps
+  and the products in `archive_copies/` are unchanged.
+- A patchwork mosaic is slightly brighter than a `linmos` one, as patchwork
+  scales each holography beam to 1 at its centre. `holography_scale: stored`
+  under `patchwork` uses the beams as `linmos` does, to compare the two.
+- By default (`tile_threads: 0`) each mosaic uses every CPU of its dask worker
+  job. That suits the continuum workers, which run one task at a time, but a
+  timestep worker runs 10 at once on 30 CPUs, so `subtractcube` sets
+  `tile_threads: 3`. Update it if `cores` or `job_cpu` change in
+  `petrichor_timestep.yaml`.
+
+To go back to `linmos`, remove the `patchwork` entries, restore
+`--yandasoft-container` in `cli_config.config`, and pass the yandasoft container
+to `flint_flow_subtract_cube_pipeline` with `--yandasoft-container`.
 
 ## Testing a flint branch
 
-Each flint branch gets its own environment, `flint_<branch>`. To try the branch
-of PR [#471](https://github.com/flint-crew/flint/pull/471) before it is merged:
+Each flint branch gets its own environment, `flint_<branch>`. To use the
+`patchwork-continuum-subtract` branch these configs need:
 
 ```bash
-FLINT_REPOS_DIR=/path/to/flint_repos ./flint_env.sh create subtract-flow-robustness
-conda activate flint_subtract-flow-robustness
+FLINT_REPOS_DIR=/path/to/flint_repos ./flint_env.sh create patchwork-continuum-subtract
+conda activate flint_patchwork-continuum-subtract
 pip install git+https://github.com/AlecThomson/vis-downloader   # the download job runs in this environment too
 flint_config verify emu_deep.yaml     # should report that it appears valid
-./submit_flint.sh 1-1 flint_subtract-flow-robustness
+./submit_flint.sh 1-1 flint_patchwork-continuum-subtract
 ```
 
-- `./flint_env.sh install subtract-flow-robustness` picks up later pushes to the
-  branch.
+- `./flint_env.sh install patchwork-continuum-subtract` picks up later pushes to
+  the branch.
 - Verify the strategy before submitting. flint creates `<SBID>/` before it
   checks the strategy, so a rejected strategy leaves it behind, and the next run
   will not start until it is removed.

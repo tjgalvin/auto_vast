@@ -112,6 +112,7 @@ defaults:
     cores: 7
 selfcal:
   0:
+    patchwork: {}
     wsclean: 
       auto_mask: 6
       auto_threshold: 3
@@ -122,6 +123,7 @@ selfcal:
       local_rms: true
       local_rms_window: 600
   1:
+    patchwork: {}
     wsclean:
       auto_mask: null
       auto_threshold: 2
@@ -141,6 +143,7 @@ selfcal:
       flood_clip: 0.2
       mac_box_size: 300
   2:
+    patchwork: {}
     wsclean:
       auto_mask: null
       auto_threshold: 2
@@ -159,6 +162,7 @@ selfcal:
       flood_clip: 0.2
       mac_box_size: 300
   3:
+    patchwork: {}
     wsclean:
       auto_mask: null
       auto_threshold: 2
@@ -180,6 +184,7 @@ selfcal:
       flood_clip: 0.2
       mac_box_size: 300
   4:
+    patchwork: {}
     wsclean:
       auto_mask: null
       auto_threshold: 1.5
@@ -209,6 +214,8 @@ stokesv:
     nmiter: 3
     save_source_list: false
 subtractcube:
+  patchwork:
+    tile_threads: 3 # 30 CPUs shared by the 10 threads of a timestep worker
   fitscube:
     max_workers: 8
     invalidate_zeros: true
